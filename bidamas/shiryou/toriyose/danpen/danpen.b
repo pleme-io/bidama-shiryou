@@ -3778,6 +3778,11 @@ test "definitions_of_kind keeps the definitions of one kind in order"
     length(d[:definitions])
 end
 
+test "type_kinds are the kinds parse gives the type definitions of SDL, in order"
+  d = parse("scalar S type O { a: S } interface I { a: S } union U = O enum E { A } input N { a: S }")
+  assert map((x) -> x[:kind], d[:definitions]) == type_kinds
+end
+
 test "parse refuses malformed text with its line and column"
   assert raised(() -> parse("")) == :parse_error
   assert raised(() -> parse("query { a ")) == :parse_error

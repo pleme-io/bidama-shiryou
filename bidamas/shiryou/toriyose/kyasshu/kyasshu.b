@@ -1425,7 +1425,10 @@ test "an SSR page with nested fragments renders from one request"
   assert persisted?(json_read(second(first(sent))))
 end
 
-test "the SSR request crosses a real socket to a separate server"
+test "the SSR request crosses a real socket to a separate server", {
+  kind: :integration,
+  allow: %i[clock environment filesystem network process]
+}
   if self_exe != nil
     dir = hanabi_double(json_stringify(response))
     port = waited(path_join(dir, "port"), 400)

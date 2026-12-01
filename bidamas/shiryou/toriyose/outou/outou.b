@@ -2190,7 +2190,7 @@ end
 @doc """
 params_of: the query, variables and operation name of a decoded request `b`, or the result of `bad` with the reason. A request with no query, variables that are not an object, or an operation name that is not a string is bad.
 
-    params_of({"query" => "{ a }"}, (t) -> t) #=> {ok: true, value: {query: "{ a }", variables: {}, operation_name: nil}}
+    value(params_of({"query" => "{ a }"}, (t) -> t)) #=> {query: "{ a }", variables: {}, operation_name: nil}
     params_of({}, (t) -> t) #=> "the request carries no query"
 """
 def params_of(b, bad)
@@ -3288,6 +3288,92 @@ test "the schema renders as SDL that danpen reads back"
   assert contains?(text, "type Human implements Character {")
   assert contains?(text, "union SearchResult = Human | Droid")
   assert shiryou::toriyose::danpen::check(text) == []
+end
+
+test "type words build refs, and kinds and overlaps read the schema"
+  sc = fixture
+  assert list_of("Int") == {kind: :list_of, of: type_ref("Int")}
+  assert nullable(non_null("Int")) == type_ref("Int")
+  assert nullable(list_of("Int")) == list_of("Int")
+  assert map(composite_kind?, %w[OBJECT INTERFACE UNION SCALAR ENUM]) ==
+    [true, true, true, false, false]
+  assert overlap?(sc, "Character", "SearchResult")
+  assert not overlap?(sc, "Human", "Droid")
+  assert shiryou::toriyose::danpen::type_text(
+    field_def(sc, "Droid", "__typename").type
+  ) == "String!"
+end
+
+test "a literal input object is coerced field by field, and an unknown field is refused"
+  sc = fixture
+  assert request(
+    sc,
+    "mutation { createReview(review: {stars: 4, commentary: \"fine\"}) { stars commentary } }"
+  ) == {data: {"createReview" => {"stars" => 4, "commentary" => "fine"}}}
+  bad = request(
+    sc,
+    "mutation { createReview(review: {stars: 4, x: 1}) { stars } }"
+  )
+  assert bad[:data].nil?
+  assert size(bad.errors) == 1
+end
+
+test "introspection answers an input type's fields and a scalar's description and URL"
+  sc = schema(
+    {
+      types: [
+        scalar_type(
+          "Url",
+          {description: "A URL.", specified_by: "https://url.spec.whatwg.org"}
+        ),
+        input_type("Point", [arg("x", "Int!"), arg("y", "Int")]),
+        object_type("Query", [field("a", "Url")])
+      ]
+    }
+  )
+  r = request(
+    sc,
+    "{ p: __type(name: \"Point\") { description inputFields { name } } u: __type(name: \"Url\") { description specifiedByURL } }"
+  )
+  assert r ==
+    {
+      data: {
+        "p" => {
+          "description" => nil,
+          "inputFields" => [{"name" => "x"}, {"name" => "y"}]
+        },
+        "u" => {
+          "description" => "A URL.",
+          "specifiedByURL" => "https://url.spec.whatwg.org"
+        }
+      }
+    }
+end
+
+test "a custom scalar takes a literal argument as the plain value it spells"
+  sc = schema(
+    {
+      types: [
+        scalar_type("Json"),
+        object_type(
+          "Query",
+          [
+            field(
+              "echo",
+              "Json",
+              {args: [arg("v", "Json")], resolve: (_p, a, _c) -> a["v"]}
+            )
+          ]
+        )
+      ]
+    }
+  )
+  r = request(
+    sc,
+    "query ($n: Int) { echo(v: {a: [1, \"b\", null, $n], e: RED}) }",
+    {variables: {"n" => 7}}
+  )
+  assert r == {data: {"echo" => {"a" => [1, "b", nil, 7], "e" => "RED"}}}
 end
 
 test "as_enum_value and as_ref read text and keep built values"
