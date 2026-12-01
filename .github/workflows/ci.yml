@@ -23,5 +23,5 @@ jobs:
       runner-labels: ${{ format('["{0}"]', needs.resolve.outputs.runner) }}
       lint: false
       canonical-check: ""
-      eval-checks: '["project", "danpen-diff"]'
+      eval-checks: '["project", "danpen-diff", "happa-kinds-fresh", "happa-kinds-crd-parity"]'
     secrets: inherit
