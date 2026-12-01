@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:57234a47dfa58d284455a2d0125486ab8b801cad6600bf8e614d6abdfe53cf3e",
+  "bluefile_b3": "b3:eda8eb695e017f3c4ff4e67b4f2091dd187abef6c009a76e75505a57129540d8",
   "manifest": {
     "schema": 1,
     "name": "bidama-shiryou",
@@ -23,7 +23,8 @@
       }
     },
     "apps": {},
-    "catalog": null,
+    "catalog": "bidamas/CATALOG.md",
+    "coverage": "gen/test-beside.b",
     "generated": {
       "kyasshu-keys": {
         "output": "bidamas/shiryou/toriyose/kyasshu/keys/kensa.json",
