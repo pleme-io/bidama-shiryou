@@ -1,6 +1,6 @@
-# receipt: happa holds 13/19 here; its six other mutations are caught only by the differential tests, whose production fixture stays private and out of this repository. Its four body mutations moved to shiryou/happa/sekkeizu with the words they mutate
-heni-caught: shiryou/happa 13
-heni-total: shiryou/happa 19
+# receipt: happa holds 17/23 here; its six other mutations are caught only by the differential tests, whose production fixture stays private and out of this repository. Its four body mutations moved to shiryou/happa/sekkeizu with the words they mutate; four mutations of the generated kinds level and the leaf's spec keys are caught by the kinds tests
+heni-caught: shiryou/happa 17
+heni-total: shiryou/happa 23
 heni-caught: shiryou/happa/sekkeizu 13
 heni-total: shiryou/happa/sekkeizu 13
 heni-caught: shiryou/shuusei 5

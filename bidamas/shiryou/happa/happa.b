@@ -15,16 +15,35 @@ camelCase names.
 A workspace declares its leaves with the same words: a body built by the
 `happa/sekkeizu` level (parts, typed references and `body`, the Terraform
 JSON), carried inline by `leaf` as a `dialect: json` InfrastructureTemplate,
-the state by `state`, and the whole committed as `manifests`.
+the state by `state`, and the whole committed as `manifests`. The
+operator's kinds are records in the `happa/kinds` level, generated from its
+CustomResourceDefinitions; `leaf` and `state` still write maps, and the tests
+hold every spec key a leaf writes to a field of those records.
 
     key("github_repository.repos[\"acude\"]") #=> {kind: :keyed, value: "acude"}
 """
 
 use("gurafu")
+use("jisho", [:keys])
 use("kousei", %i[entry field off one_of required text])
 use("kyohi", [:raised])
 use("moji", %i[checked text_of])
 use("retsu", %i[first is_empty last size])
+
+use(
+  "shiryou/happa/kinds",
+  %i[
+    catalog
+    infrastructure_template
+    infrastructure_template?
+    infrastructure_template_spec
+    infrastructure_template_spec?
+    infrastructure_template_spec_source
+    unset
+    wire_names
+  ]
+)
+
 use("shiryou/happa/sekkeizu", %i[body resource])
 use("tesuto")
 
@@ -1660,6 +1679,87 @@ end
 test "manifests are one JSON document per object"
   assert manifests([state("s"), {a: 1}]) ==
     "#{json_stringify(state("s"))}#{unlines(["", "---"])}{\"a\":1}#{line_break}"
+end
+
+test "a template spec holding only what the CRD requires builds, and every other field is empty"
+  source = infrastructure_template_spec_source(
+    **unset.infrastructure_template_spec_source,
+    inline: "{}"
+  )
+  spec = infrastructure_template_spec(
+    **unset.infrastructure_template_spec,
+    pangea_namespace: "p",
+    source:
+  )
+  assert infrastructure_template_spec?(spec)
+  assert spec.compliance_profiles == []
+  assert spec.import_hints == {}
+  assert spec.plan_posture.nil?
+  assert infrastructure_template?(
+    infrastructure_template(**unset.infrastructure_template, spec:)
+  )
+end
+
+test "the records name the kinds happa emits, and every spec key a leaf emits is a field of the CRD"
+  b = body([resource("aws_vpc", "main", {cidr_block: "10.0.0.0/16"})])
+  aws = aws_credentials(
+    {region: "sa-east-1", bootstrap: {name: "b", namespace: "n"}}
+  )
+  grant = {authorized_by: "a", expires_at: "t", reason: "r", template: "net"}
+  l = leaf(
+    "net",
+    b,
+    {pangea_namespace: "p", aws:, destroy_authorization: grant}
+  )
+  assert l[:apiVersion] == catalog.infrastructure_template.api_version
+  assert l[:kind] == catalog.infrastructure_template.kind
+  assert state("s")[:apiVersion] == catalog.pangea_namespace.api_version
+  assert state("s")[:kind] == catalog.pangea_namespace.kind
+  wire = wire_names
+  fields = map(
+    (f) -> get(wire, f) or to_s(f),
+    append(
+      keys(unset.infrastructure_template_spec),
+      %i[pangea_namespace source]
+    )
+  )
+  emitted = map(to_s, keys(l[:spec]))
+  assert size(emitted) == 11
+  assert filter((k) -> not member?(k, fields), emitted) == []
+end
+
+test "the template spec requires what the CRD requires"
+  optional = keys(unset.infrastructure_template_spec)
+  assert not member?(:pangea_namespace, optional)
+  assert not member?(:source, optional)
+  e = begin
+    make = infrastructure_template_spec
+    make({**unset.infrastructure_template_spec, pangea_namespace: "p"})
+  rescue :record as err
+    err
+  end
+  assert e.kind == :record
+end
+
+test "a template spec refuses a field the CRD does not declare, and names it"
+  source = infrastructure_template_spec_source(
+    **unset.infrastructure_template_spec_source,
+    inline: "{}"
+  )
+  e = begin
+    make = infrastructure_template_spec
+    make(
+      {
+        **unset.infrastructure_template_spec,
+        pangea_namespace: "p",
+        source:,
+        colour: 1
+      }
+    )
+  rescue :record as err
+    err
+  end
+  assert e.data.unknown == [:colour]
 end
 
 test "the empty state has no leaves, keys or work"

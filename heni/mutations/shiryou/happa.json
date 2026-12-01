@@ -112,5 +112,29 @@
     "file": "happa.b",
     "find": "unlines([\"\", \"---\"])), line_break)",
     "replace": "unlines([\"\", \"---\"])), \"\")"
+  },
+  {
+    "name": "an optional map field of the template spec starts nil",
+    "file": "kinds/kinds.b",
+    "find": "      executor: nil,\n      import_hints: {},\n",
+    "replace": "      executor: nil,\n      import_hints: nil,\n"
+  },
+  {
+    "name": "a leaf emits a spec key the CRD does not declare",
+    "file": "happa.b",
+    "find": "    pangeaNamespace: opts[:pangea_namespace],\n",
+    "replace": "    pangeaNamespaces: opts[:pangea_namespace],\n"
+  },
+  {
+    "name": "the template spec's required source is optional",
+    "file": "kinds/kinds.b",
+    "find": "      template_name: nil,\n      variable_refs: {},\n",
+    "replace": "      source: nil,\n      template_name: nil,\n      variable_refs: {},\n"
+  },
+  {
+    "name": "the template spec admits a field the CRD does not declare",
+    "file": "kinds/kinds.b",
+    "find": "  template_name,\n  variable_refs: Map,\n",
+    "replace": "  template_name,\n  colour,\n  variable_refs: Map,\n"
   }
 ]
