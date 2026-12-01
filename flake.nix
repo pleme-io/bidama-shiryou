@@ -76,10 +76,16 @@
         let
           vendored = "${engenho}/engenho-types/vendor/crds/pangea-operator";
           bundle = "pangea-operator/charts/pangea-operator/crds/crds.yaml";
-          documents = "\n" + builtins.readFile "${pangea-operator}/${bundle}" + "---\n";
+          documentsOf =
+            text: lib.filter (d: d != "") (lib.splitString "\n---\n" ("\n" + text + "---\n"));
+          documents = documentsOf (builtins.readFile "${pangea-operator}/${bundle}");
           files = lib.filter (lib.hasSuffix ".yaml") (lib.attrNames (builtins.readDir vendored));
           stale = lib.filter (
-            f: !(lib.hasInfix ("\n" + builtins.readFile "${vendored}/${f}" + "---\n") documents)
+            f:
+            let
+              own = documentsOf (builtins.readFile "${vendored}/${f}");
+            in
+            own == [ ] || !(lib.all (d: lib.elem d documents) own)
           ) files;
         in
         lib.optional (files == [ ]) "engenho ${engenhoRev} vendors no pangea-operator CRD"
