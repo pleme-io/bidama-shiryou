@@ -1517,6 +1517,7 @@ def leaf_options()
     destroy_authorization
     disposable
     executor
+    import_hints
     namespace
     pangea_namespace
     refresh_interval
@@ -1556,10 +1557,15 @@ def leaf(name, b, opts)
       ]
     end
   }
-  with_aws = if opts[:aws].nil?
+  with_hints = if (opts[:import_hints] or {}) == {}
     spec
   else
-    assoc(spec, :providerCredentials, {aws: opts[:aws]})
+    assoc(spec, :importHints, opts[:import_hints])
+  end
+  with_aws = if opts[:aws].nil?
+    with_hints
+  else
+    assoc(with_hints, :providerCredentials, {aws: opts[:aws]})
   end
   base_meta = {name:, namespace: opts[:namespace] or "default"}
   meta = if opts[:skip_leaf].nil?
@@ -1662,6 +1668,21 @@ test "a leaf carries its body inline as json under the house defaults, and dispo
   assert raised(() -> leaf("x", b, {})) == :bad_option
   assert raised(() -> leaf("x", b, {pangea_namespace: "p", colour: 1})) ==
     :bad_option
+end
+
+test "import_hints adopt what exists instead of creating it, and none renders no field"
+  b = body([resource("aws_vpc", "main", {cidr_block: "10.0.0.0/16"})])
+  hinted = leaf(
+    "net",
+    b,
+    {pangea_namespace: "p", import_hints: {"aws_vpc.main" => "vpc-1"}}
+  )
+  assert hinted[:spec][:importHints] == {"aws_vpc.main" => "vpc-1"}
+  assert leaf("net", b, {pangea_namespace: "p"})[:spec][:importHints].nil?
+  assert get(
+    leaf("net", b, {pangea_namespace: "p", import_hints: {}})[:spec],
+    :importHints
+  ).nil?
 end
 
 test "skip_leaf stamps the typed world-fact annotation, and a bad reason is refused"
