@@ -1,0 +1,32 @@
+use("tesuto", [:level])
+
+def entries()
+  [
+    level(
+      "*",
+      :enforce,
+      "a definition is reached by a test beside it; recorded debt may shrink, never grow"
+    )
+  ]
+end
+
+def recorded()
+  unlines(["unbranched: shiryou 238"])
+end
+
+@doc """
+policy: The policy `checks.test-beside` judges shiryou by (the Bluefile's `coverage("gen/test-beside.b")`), which `blue run gen/test-beside.b -- policy` prints: every level at enforce, no waiver, and the untaken arms the levels carried in blue's own record when they moved here, measured again by `blue test --coverage` on 2026-12-01.
+
+    policy[:recorded] == recorded #=> true
+"""
+def policy()
+  {entries:, recorded:}
+end
+
+def main()
+  if argv == ["policy"]
+    write_stdout(json_stringify(policy))
+  else
+    raise(:usage, "blue run gen/test-beside.b -- policy")
+  end
+end
