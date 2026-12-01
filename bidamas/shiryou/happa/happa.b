@@ -12,22 +12,37 @@ the leaf states come in as values, so the operator embeds this bidama with
 every host effect refused. Records meant for a status field carry its
 camelCase names.
 
-A workspace declares its leaves with the same words: `resource`, `data` and
-`output` parts gathered by `body` into Terraform JSON, each carried inline by
-`leaf` as a `dialect: json` InfrastructureTemplate, the state by `state`, and
-the whole committed as `manifests`.
+A workspace declares its leaves with the same words: a body built by the
+`happa/sekkeizu` level (parts, typed references and `body`, the Terraform
+JSON), carried inline by `leaf` as a `dialect: json` InfrastructureTemplate,
+the state by `state`, and the whole committed as `manifests`.
 
     key("github_repository.repos[\"acude\"]") #=> {kind: :keyed, value: "acude"}
 """
 
 use("gurafu")
 use("kousei", %i[entry field off one_of required text])
-use("kyohi", %i[raised refusal standing])
+use("kyohi", [:raised])
 use("moji", %i[checked text_of])
 use("retsu", %i[first is_empty last size])
+use("shiryou/happa/sekkeizu", %i[body resource])
 use("tesuto")
 
-legacy_names("0.1.1", [["text_of", "moji::text_of", ""]])
+legacy_names(
+  "0.1.1",
+  [
+    ["text_of", "moji::text_of", ""],
+    %w[resource shiryou::happa::sekkeizu::resource],
+    %w[data shiryou::happa::sekkeizu::data],
+    %w[output shiryou::happa::sekkeizu::output],
+    %w[ref shiryou::happa::sekkeizu::ref],
+    %w[body shiryou::happa::sekkeizu::body],
+    %w[provider_sources shiryou::happa::sekkeizu::provider_sources],
+    %w[provider_of shiryou::happa::sekkeizu::provider_of],
+    %w[placed shiryou::happa::sekkeizu::placed],
+    %w[part_whys shiryou::happa::sekkeizu::part_whys]
+  ]
+)
 
 @doc """
 name_end: the first index at or after i that holds a dot or an opening bracket, or the end.
@@ -1442,162 +1457,6 @@ def as_key(k)
 end
 
 @doc """
-resource: one Terraform resource as a part of a body.
-
-    resource("aws_vpc", "main", {cidr_block: "10.0.0.0/16"})[:address] #=> "aws_vpc.main"
-"""
-def resource(type, name, attrs)
-  {block: "resource", type:, name:, attrs:, address: "#{type}.#{name}"}
-end
-
-@doc """
-data: one Terraform data source as a part of a body.
-
-    data("aws_vpc", "net", {})[:address] #=> "data.aws_vpc.net"
-"""
-def data(type, name, attrs)
-  r = resource(type, name, attrs)
-  assoc(assoc(r, :block, "data"), :address, "data.#{r[:address]}")
-end
-
-@doc """
-output: one Terraform output as a part of a body.
-
-    output("vpc_id", "x")[:attrs] #=> {value: "x"}
-"""
-def output(name, value)
-  {
-    block: "output",
-    type: nil,
-    name:,
-    attrs: {value:},
-    address: "output.#{name}"
-  }
-end
-
-@doc """
-ref: an interpolation that reads one attribute of a resource; a data source's type starts with `data.`.
-
-    ref("aws_vpc", "main", "id") #=> "${aws_vpc.main.id}"
-"""
-def ref(type, name, attr)
-  "${#{type}.#{name}.#{attr}}"
-end
-
-@doc """
-provider_sources: each provider's local name and its registry source, the table pangea-operator's `ruby/provider_registry.rs` holds, so a JSON body declares what it uses.
-
-    provider_sources["aws"] #=> "hashicorp/aws"
-"""
-def provider_sources()
-  {
-    "aws" => "hashicorp/aws",
-    "azurerm" => "hashicorp/azurerm",
-    "google" => "hashicorp/google",
-    "gcp" => "hashicorp/google",
-    "kubernetes" => "hashicorp/kubernetes",
-    "helm" => "hashicorp/helm",
-    "null" => "hashicorp/null",
-    "random" => "hashicorp/random",
-    "tls" => "hashicorp/tls",
-    "local" => "hashicorp/local",
-    "external" => "hashicorp/external",
-    "archive" => "hashicorp/archive",
-    "time" => "hashicorp/time",
-    "cloudflare" => "cloudflare/cloudflare",
-    "github" => "integrations/github",
-    "datadog" => "DataDog/datadog",
-    "akeyless" => "akeyless-community/akeyless",
-    "hcloud" => "hetznercloud/hcloud",
-    "splunk" => "splunk/splunk",
-    "porkbun" => "marcfrederick/porkbun"
-  }
-end
-
-@doc """
-provider_of: the provider local name a resource type belongs to: everything before its first underscore.
-
-    provider_of("aws_iam_role") #=> "aws"
-"""
-def provider_of(type)
-  first(blue::split(type, "_"))
-end
-
-@doc """
-part_whys: why a part cannot stand in a body: its provider has no known source.
-
-    part_whys(resource("nope_thing", "x", {})) #=> ["provider nope has no known source"]
-"""
-def part_whys(p)
-  if p[:type].nil? or get(provider_sources, provider_of(p[:type])) != nil
-    []
-  else
-    ["provider #{provider_of(p[:type])} has no known source"]
-  end
-end
-
-@doc """
-placed: a block map with one more part in it, under its type when it has one.
-
-    placed({}, output("a", 1)) #=> {"a" => {value: 1}}
-"""
-def placed(block, p)
-  if p[:type].nil?
-    assoc(block, p[:name], p[:attrs])
-  else
-    assoc(
-      block,
-      p[:type],
-      assoc(get(block, p[:type]) or {}, p[:name], p[:attrs])
-    )
-  end
-end
-
-@doc """
-body: the Terraform JSON of a list of parts, with `terraform.required_providers` derived from the types it uses; a duplicate address or an unknown provider is a refusal of that part alone, and the rest stands.
-
-    body([])[:config] #=> {}
-"""
-def body(parts)
-  addresses = map((p) -> p[:address], parts)
-  marks = map(
-    fn(i)
-      p = parts[i]
-      dup = if position(p[:address], addresses) < i
-        ["#{p[:address]} declared twice; the first stands"]
-      else
-        []
-      end
-      map(
-        (w) -> refusal(:invalid, "#{p[:address]}: #{w}"),
-        append(dup, part_whys(p))
-      )
-    end,
-    range(0, size(parts))
-  )
-  sound = standing(parts, marks)
-  blocks = reduce(
-    (acc, p) -> assoc(acc, p[:block], placed(get(acc, p[:block]) or {}, p)),
-    {},
-    sound
-  )
-  used = distinct(
-    map(provider_of, filter((t) -> t != nil, map((p) -> p[:type], sound)))
-  )
-  required = reduce(
-    (acc, n) -> assoc(acc, n, {source: get(provider_sources, n)}),
-    {},
-    used
-  )
-  config = if is_empty(used)
-    blocks
-  else
-    assoc(blocks, "terraform", {required_providers: required})
-  end
-  {config:, refusals: retsu::flat_map(marks, (r) -> r)}
-end
-
-@doc """
 aws_credentials: a leaf's AWS credentials: the bootstrap session Secret until the Roles Anywhere trust anchor and profile ARNs exist, then a Roles Anywhere session; one ARN without the other is refused.
 
     aws_credentials({region: "sa-east-1", bootstrap: {name: "b", namespace: "n"}})[:secretRef] #=> {name: "b", namespace: "n"}
@@ -1746,43 +1605,8 @@ def manifests(objects)
   concat(join(map(json_stringify, objects), unlines(["", "---"])), line_break)
 end
 
-test "an empty body declares nothing and needs no provider"
-  assert body([]) == {config: {}, refusals: []}
+test "an empty manifest set is one line break"
   assert manifests([]) == line_break
-end
-
-test "a body places each part by block and type and declares the providers it uses"
-  b = body(
-    [
-      resource("aws_vpc", "main", {cidr_block: "10.0.0.0/16"}),
-      resource("aws_subnet", "a", {vpc_id: ref("aws_vpc", "main", "id")}),
-      data("aws_caller_identity", "me", {}),
-      output("vpc_id", ref("aws_vpc", "main", "id"))
-    ]
-  )
-  assert b[:refusals] == []
-  assert b[:config]["resource"]["aws_subnet"]["a"][:vpc_id] ==
-    "${aws_vpc.main.id}"
-  assert b[:config]["data"]["aws_caller_identity"]["me"] == {}
-  assert b[:config]["output"]["vpc_id"] == {value: "${aws_vpc.main.id}"}
-  assert b[:config]["terraform"] ==
-    {required_providers: {"aws" => {source: "hashicorp/aws"}}}
-  assert ref("data.aws_vpc", "net", "id") == "${data.aws_vpc.net.id}"
-end
-
-test "a duplicate address or an unknown provider is refused alone and the rest stands"
-  b = body(
-    [
-      resource("aws_vpc", "main", {cidr_block: "10.0.0.0/16"}),
-      resource("aws_vpc", "main", {cidr_block: "10.9.0.0/16"}),
-      resource("nope_thing", "x", {}),
-      output("o", 1)
-    ]
-  )
-  assert kyohi::kinds(b[:refusals]) == %i[invalid invalid]
-  assert b[:config]["resource"] ==
-    {"aws_vpc" => {"main" => {cidr_block: "10.0.0.0/16"}}}
-  assert b[:config]["output"] == {"o" => {value: 1}}
 end
 
 test "credentials run on the bootstrap Secret until both ARNs exist, and half is refused"

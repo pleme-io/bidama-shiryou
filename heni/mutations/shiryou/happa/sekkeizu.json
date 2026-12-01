@@ -1,0 +1,80 @@
+[
+  {
+    "name": "an empty body still declares a terraform block",
+    "file": "sekkeizu.b",
+    "find": "  config = if is_empty(used)\n",
+    "replace": "  config = if false\n"
+  },
+  {
+    "name": "a ref drops the resource name",
+    "file": "sekkeizu.b",
+    "find": "\"${#{type}.#{name}.#{attr}}\"",
+    "replace": "\"${#{type}.#{attr}}\""
+  },
+  {
+    "name": "a duplicate address is never refused",
+    "file": "sekkeizu.b",
+    "find": "filter((a) -> get(first_of, a) != i, addresses_of(p))",
+    "replace": "filter((a) -> false, addresses_of(p))"
+  },
+  {
+    "name": "aws is declared with no registry namespace",
+    "file": "sekkeizu.b",
+    "find": "\"aws\" => \"hashicorp/aws\",",
+    "replace": "\"aws\" => \"aws\","
+  },
+  {
+    "name": "a provider alias is written by its address",
+    "file": "sekkeizu.b",
+    "find": "\"#{p[:type]}.#{p[:name]}\"",
+    "replace": "p[:address]"
+  },
+  {
+    "name": "a locals key is one address for the whole map",
+    "file": "sekkeizu.b",
+    "find": "p[:addresses] or [p[:address]]",
+    "replace": "[p[:address]]"
+  },
+  {
+    "name": "a second provider configuration replaces the first",
+    "file": "sekkeizu.b",
+    "find": "[prior, p[:attrs]]",
+    "replace": "p[:attrs]"
+  },
+  {
+    "name": "ignore_changes :all is written as a keyword",
+    "file": "sekkeizu.b",
+    "find": "assoc(opts, :ignore_changes, \"all\")",
+    "replace": "opts"
+  },
+  {
+    "name": "a part held as a value stands",
+    "file": "sekkeizu.b",
+    "find": "loose = filter(part?, typed(dissoc(dissoc(attrs, :provider), :depends_on)))",
+    "replace": "loose = []"
+  },
+  {
+    "name": "a resource routed to another provider stands",
+    "file": "sekkeizu.b",
+    "find": "provider_of(p[:type]) != provider_of(pv[:type])",
+    "replace": "false"
+  },
+  {
+    "name": "a dangling reference stands",
+    "file": "sekkeizu.b",
+    "find": "filter((a) -> get(declared, a).nil?, mentions(parts[i]))",
+    "replace": "filter((a) -> false, mentions(parts[i]))"
+  },
+  {
+    "name": "a typed reference renders without its interpolation",
+    "file": "sekkeizu.b",
+    "find": "\"${#{expression(r)}}\"",
+    "replace": "expression(r)"
+  },
+  {
+    "name": "a guard passes every part",
+    "file": "sekkeizu.b",
+    "find": "            check(p)\n",
+    "replace": "            []\n"
+  }
+]
