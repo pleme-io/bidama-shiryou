@@ -20,11 +20,9 @@
     }:
     let
       lib = blue.inputs.nixpkgs.lib;
-      project = blue.lib.project { src = ./.; };
       danpenDiff =
-        system:
+        pkgs:
         let
-          pkgs = blue.inputs.nixpkgs.legacyPackages.${system};
           crate = "crates/danpen-diff";
         in
         pkgs.rustPlatform.buildRustPackage {
@@ -49,18 +47,6 @@
             echo "danpen agrees with apollo-compiler" > $out/agreement
           '';
         };
-
-      gate =
-        system: name: problems:
-        blue.inputs.nixpkgs.legacyPackages.${system}.runCommand name { } (
-          if problems == [ ] then
-            "touch $out"
-          else
-            ''
-              printf '%s\n' ${lib.escapeShellArgs problems} >&2
-              exit 1
-            ''
-        );
 
       engenhoRev = engenho.shortRev or "the pinned engenho";
       operatorRev = pangea-operator.shortRev or "the pinned pangea-operator";
@@ -94,16 +80,14 @@
           "engenho ${engenhoRev} engenho-types/vendor/crds/pangea-operator/${f} is not a document of pangea-operator ${operatorRev} ${bundle} (its --generate-crds output): re-vendor it in engenho, regenerate kinds.b, then nix flake update engenho"
         ) stale;
     in
-    project
-    // {
-      checks = builtins.mapAttrs (
-        system: checks:
-        checks
-        // {
-          danpen-diff = danpenDiff system;
-          happa-kinds-fresh = gate system "happa-kinds-fresh" kindsFresh;
-          happa-kinds-crd-parity = gate system "happa-kinds-crd-parity" crdParity;
-        }
-      ) project.checks;
+    blue.lib.project {
+      src = ./.;
+      checks =
+        { pkgs, gate }:
+        {
+          danpen-diff = danpenDiff pkgs;
+          happa-kinds-fresh = gate "happa-kinds-fresh" kindsFresh;
+          happa-kinds-crd-parity = gate "happa-kinds-crd-parity" crdParity;
+        };
     };
 }
