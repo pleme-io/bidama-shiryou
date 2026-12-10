@@ -136,5 +136,77 @@
     "file": "kinds/kinds.b",
     "find": "  template_name,\n  variable_refs: Map,\n",
     "replace": "  template_name,\n  colour,\n  variable_refs: Map,\n"
+  },
+  {
+    "name": "a variable edge drops its mock",
+    "file": "happa.b",
+    "find": "assoc(edge, :mockOutput, v[:mock])",
+    "replace": "edge"
+  },
+  {
+    "name": "a variable edge with no output is accepted",
+    "file": "happa.b",
+    "find": "if (v[:template] or \"\") == \"\" or (v[:output] or \"\") == \"\"",
+    "replace": "if false"
+  },
+  {
+    "name": "declared output publication renders no field",
+    "file": "happa.b",
+    "find": "{state_row: nil, declared: \"declared\"}",
+    "replace": "{state_row: nil, declared: nil}"
+  },
+  {
+    "name": "a persistent lifecycle renders no field",
+    "file": "happa.b",
+    "find": "{ephemeral: nil, persistent: \"persistent\"}",
+    "replace": "{ephemeral: nil, persistent: nil}"
+  },
+  {
+    "name": "an unknown publication or lifecycle is accepted",
+    "file": "happa.b",
+    "find": "if not member?(value, keys(table))",
+    "replace": "if false"
+  },
+  {
+    "name": "an output binding drops its Secret",
+    "file": "happa.b",
+    "find": "{output: b[:output], secretRef: s}",
+    "replace": "{output: b[:output]}"
+  },
+  {
+    "name": "import on conflict cannot be turned off",
+    "file": "happa.b",
+    "find": "{autoOnConflict: opts[:auto_on_conflict] != false}",
+    "replace": "{autoOnConflict: true}"
+  },
+  {
+    "name": "adoption on already-exists is dropped",
+    "file": "happa.b",
+    "find": "assoc(base, :adoptOnAlreadyExists, opts[:adopt_on_already_exists] == true)",
+    "replace": "base"
+  },
+  {
+    "name": "both or neither kubernetes source is accepted",
+    "file": "happa.b",
+    "find": "if source[:eks].nil? == source[:secret].nil?",
+    "replace": "if false"
+  },
+  {
+    "name": "kubernetes credentials are dropped from the spec",
+    "file": "happa.b",
+    "find": "    :kubernetes,\n    opts[:kubernetes]\n",
+    "replace": "    :kubernetes,\n    nil\n"
+  },
+  {
+    "name": "labels are dropped from the metadata",
+    "file": "happa.b",
+    "find": "        opts[:labels]\n",
+    "replace": "        nil\n"
+  },
+  {
+    "name": "the leaf key annotation is dropped",
+    "file": "happa.b",
+    "find": "with_field({}, leaf_key_annotation, opts[:leaf_key])",
+    "replace": "{}"
   }
 ]

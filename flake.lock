@@ -762,11 +762,11 @@
     "engenho_2": {
       "flake": false,
       "locked": {
-        "lastModified": 1796124935,
-        "narHash": "sha256-sBDEdA/R3VhKlPFOZOFtkJ5M8wfnTeog2xkfuSfrt7c=",
+        "lastModified": 1796899845,
+        "narHash": "sha256-r2RABU8voFmAbzUvHuSAIaomVMoRAvV9XfCWcm5rEb0=",
         "owner": "pleme-io",
         "repo": "engenho",
-        "rev": "ee56a438b674b4cb5eec54dcc5ef64fb2d0a7be4",
+        "rev": "6dfcfea5feb38de1dad5a7bc09d493227c6fe878",
         "type": "github"
       },
       "original": {
@@ -2578,11 +2578,11 @@
     "pangea-operator": {
       "flake": false,
       "locked": {
-        "lastModified": 1796129630,
-        "narHash": "sha256-EPSudEld8uCLzcpdvG0YrISfyRY4gDr4K9Eu9OU1lU0=",
+        "lastModified": 1796896162,
+        "narHash": "sha256-v3qNDxG+fc1BWpOkJws5mO1hJWGcSRmsdNXv71PceQs=",
         "owner": "pleme-io",
         "repo": "pangea-operator",
-        "rev": "567b62b48593b590a976a9755ab732c8eaff34d0",
+        "rev": "535e58a99a787b404a8bf31762316aa4fc5bbbf7",
         "type": "github"
       },
       "original": {
