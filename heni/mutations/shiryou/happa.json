@@ -208,5 +208,17 @@
     "file": "happa.b",
     "find": "with_field({}, leaf_key_annotation, opts[:leaf_key])",
     "replace": "{}"
+  },
+  {
+    "name": "a leaf with no posture leaves the default decision unset",
+    "file": "happa.b",
+    "find": "    defaultDecision: \"autoApply\",\n",
+    "replace": ""
+  },
+  {
+    "name": "a leaf with no posture drops the create and update auto-apply rule",
+    "file": "happa.b",
+    "find": "          decision: \"autoApply\",\n          match: {actions: %w[create update]}",
+    "replace": "          decision: \"requireApproval\",\n          match: {actions: %w[create update]}"
   }
 ]

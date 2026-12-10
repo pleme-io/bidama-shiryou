@@ -1752,7 +1752,7 @@ def annotations_of(opts, name)
 end
 
 @doc """
-leaf: an InfrastructureTemplate whose Terraform JSON rides inline (`dialect: json`) under the house defaults: magma, auto-approve, destroy protection, import on conflict, delete and replace refused; `disposable: true` lifts the protection and the refusal for a leaf whose resources come and go.
+leaf: an InfrastructureTemplate whose Terraform JSON rides inline (`dialect: json`) under the house posture, with no approval gate: magma, auto-approve, default decision autoApply, creates and updates auto-applied, destroy protection, import on conflict, delete and replace refused; `disposable: true` lifts the protection and the refusal for a leaf whose resources come and go.
 
 Every other option is off until set and renders no field while off: `variable_refs` (`variable_edges`), `output_publication` (`publications`), `lifecycle` (`lifecycles`), `output_bindings` (`secret_bindings`), `import_policy` (`import_settings`), `kubernetes` (`kubernetes_credentials`, beside `aws`), `labels`, and `leaf_key` (the leaf-key annotation, beside `skip_leaf`).
 
@@ -1770,6 +1770,7 @@ def leaf(name, b, opts)
     executor: opts[:executor] or "magma",
     pangeaNamespace: opts[:pangea_namespace],
     autoApprove: true,
+    defaultDecision: "autoApply",
     destroyProtection: not disposable,
     refreshInterval: opts[:refresh_interval] or "60m",
     importPolicy: {autoOnConflict: true},
@@ -1781,6 +1782,11 @@ def leaf(name, b, opts)
           name: "destruction-is-never-automatic",
           decision: "refuse",
           match: {actions: %w[delete replace]}
+        },
+        {
+          name: "additive-and-in-place-converge",
+          decision: "autoApply",
+          match: {actions: %w[create update]}
         }
       ]
     end
@@ -1938,6 +1944,7 @@ test "with no new option set a leaf renders none of their fields"
   assert keys(l[:spec]) ==
     %i[
       autoApprove
+      defaultDecision
       destroyProtection
       dialect
       executor
@@ -1948,6 +1955,18 @@ test "with no new option set a leaf renders none of their fields"
       source
     ]
   assert l[:spec][:importPolicy] == {autoOnConflict: true}
+end
+
+test "a leaf that declares no posture has no approval gate: creates and updates apply, deletes and replaces are refused"
+  s = plain_leaf({})[:spec]
+  assert s[:autoApprove] == true
+  assert s[:defaultDecision] == "autoApply"
+  assert s[:planPosture].nil?
+  assert s[:approvedPlanHash].nil?
+  assert s[:destroyProtection]
+  assert map((r) -> [r[:decision], r[:match][:actions]], s[:policies]) ==
+    [["refuse", %w[delete replace]], ["autoApply", %w[create update]]]
+  assert filter((r) -> r[:decision] == "requireApproval", s[:policies]) == []
 end
 
 test "variable_refs read each input from an upstream's output, a mock rides along, and a half edge is refused"
@@ -2120,7 +2139,7 @@ test "the records name the kinds happa emits, and every spec key a leaf emits is
     )
   )
   emitted = map(to_s, keys(l[:spec]))
-  assert size(emitted) == 11
+  assert size(emitted) == 12
   assert filter((k) -> not member?(k, fields), emitted) == []
 end
 
@@ -2169,7 +2188,7 @@ test "a leaf with every option set emits only fields the CRD declares, down to i
     (k) -> not member?(k, append(named(unset.eks), %w[clusterName region])),
     map(to_s, keys(s[:providerCredentials][:kubernetes][:eks]))
   ) == []
-  assert size(keys(s)) == 15
+  assert size(keys(s)) == 16
 end
 
 test "the template spec requires what the CRD requires"

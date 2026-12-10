@@ -1,6 +1,6 @@
-# receipt: happa holds 29/35 here; its six other mutations are caught only by the differential tests, whose production fixture stays private and out of this repository. Its four body mutations moved to shiryou/happa/sekkeizu with the words they mutate; four mutations of the generated kinds level and the leaf's spec keys are caught by the kinds tests; the twelve mutations of the leaf's edge, publication, lifecycle, binding, import, kubernetes, label and leaf-key options are each caught by their own test
-heni-caught: shiryou/happa 29
-heni-total: shiryou/happa 35
+# receipt: happa holds 31/37 here; the two posture mutations (no default decision, create and update not auto-applied) are caught by the no-approval-gate test; its six other mutations are caught only by the differential tests, whose production fixture stays private and out of this repository. Its four body mutations moved to shiryou/happa/sekkeizu with the words they mutate; four mutations of the generated kinds level and the leaf's spec keys are caught by the kinds tests; the twelve mutations of the leaf's edge, publication, lifecycle, binding, import, kubernetes, label and leaf-key options are each caught by their own test
+heni-caught: shiryou/happa 31
+heni-total: shiryou/happa 37
 heni-caught: shiryou/happa/sekkeizu 13
 heni-total: shiryou/happa/sekkeizu 13
 heni-caught: shiryou/shuusei 5
