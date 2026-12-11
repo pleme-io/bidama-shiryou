@@ -216,9 +216,15 @@
     "replace": ""
   },
   {
-    "name": "a leaf with no posture drops the create and update auto-apply rule",
+    "name": "a leaf with no posture drops the create, update and replace auto-apply rule",
     "file": "happa.b",
-    "find": "          decision: \"autoApply\",\n          match: {actions: %w[create update]}",
-    "replace": "          decision: \"requireApproval\",\n          match: {actions: %w[create update]}"
+    "find": "          decision: \"autoApply\",\n          match: {actions: %w[create update replace]}",
+    "replace": "          decision: \"requireApproval\",\n          match: {actions: %w[create update replace]}"
+  },
+  {
+    "name": "a leaf with no posture refuses replaces again",
+    "file": "happa.b",
+    "find": "match: {actions: %w[create update replace]}",
+    "replace": "match: {actions: %w[create update]}"
   }
 ]

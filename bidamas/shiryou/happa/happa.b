@@ -1752,7 +1752,7 @@ def annotations_of(opts, name)
 end
 
 @doc """
-leaf: an InfrastructureTemplate whose Terraform JSON rides inline (`dialect: json`) under the house posture, with no approval gate: magma, auto-approve, default decision autoApply, creates and updates auto-applied, destroy protection, import on conflict, delete and replace refused; `disposable: true` lifts the protection and the refusal for a leaf whose resources come and go.
+leaf: an InfrastructureTemplate whose Terraform JSON rides inline (`dialect: json`) under the house posture, with no approval gate: magma, auto-approve, default decision autoApply, creates, updates and replaces auto-applied, destroy protection (the operator applies a delete only when the declaration caused it), import on conflict; `disposable: true` lifts the protection for a leaf whose resources come and go.
 
 Every other option is off until set and renders no field while off: `variable_refs` (`variable_edges`), `output_publication` (`publications`), `lifecycle` (`lifecycles`), `output_bindings` (`secret_bindings`), `import_policy` (`import_settings`), `kubernetes` (`kubernetes_credentials`, beside `aws`), `labels`, and `leaf_key` (the leaf-key annotation, beside `skip_leaf`).
 
@@ -1779,14 +1779,9 @@ def leaf(name, b, opts)
     else
       [
         {
-          name: "destruction-is-never-automatic",
-          decision: "refuse",
-          match: {actions: %w[delete replace]}
-        },
-        {
-          name: "additive-and-in-place-converge",
+          name: "converge-create-update-replace",
           decision: "autoApply",
-          match: {actions: %w[create update]}
+          match: {actions: %w[create update replace]}
         }
       ]
     end
@@ -1886,14 +1881,14 @@ test "credentials run on the bootstrap Secret until both ARNs exist, and half is
   ) == :bad_option
 end
 
-test "a leaf carries its body inline as json under the house defaults, and disposable lifts the refusal"
+test "a leaf carries its body inline as json under the house defaults, and disposable lifts the protection"
   b = body([resource("aws_vpc", "main", {cidr_block: "10.0.0.0/16"})])
   l = leaf("net", b, {pangea_namespace: "p"})
   assert json_read(l[:spec][:source][:inline]) ==
     json_read(json_stringify(b[:config]))
   assert l[:spec][:destroyProtection]
   assert l[:spec][:executor] == "magma"
-  assert first(l[:spec][:policies])[:decision] == "refuse"
+  assert first(l[:spec][:policies])[:decision] == "autoApply"
   assert l[:spec][:providerCredentials].nil?
   d = leaf("box", b, {pangea_namespace: "p", disposable: true})
   assert d[:spec][:policies] == []
@@ -1957,7 +1952,7 @@ test "with no new option set a leaf renders none of their fields"
   assert l[:spec][:importPolicy] == {autoOnConflict: true}
 end
 
-test "a leaf that declares no posture has no approval gate: creates and updates apply, deletes and replaces are refused"
+test "a leaf that declares no posture has no approval gate: creates, updates and replaces apply, and destroy protection owns deletes"
   s = plain_leaf({})[:spec]
   assert s[:autoApprove] == true
   assert s[:defaultDecision] == "autoApply"
@@ -1965,8 +1960,17 @@ test "a leaf that declares no posture has no approval gate: creates and updates 
   assert s[:approvedPlanHash].nil?
   assert s[:destroyProtection]
   assert map((r) -> [r[:decision], r[:match][:actions]], s[:policies]) ==
-    [["refuse", %w[delete replace]], ["autoApply", %w[create update]]]
+    [["autoApply", %w[create update replace]]]
   assert filter((r) -> r[:decision] == "requireApproval", s[:policies]) == []
+end
+
+test "the rendered policy refuses no replace and names no delete"
+  s = plain_leaf({})[:spec]
+  assert filter((r) -> r[:decision] == "refuse", s[:policies]) == []
+  assert filter((r) -> member?("delete", r[:match][:actions]), s[:policies]) ==
+    []
+  assert filter((r) -> member?("replace", r[:match][:actions]), s[:policies]) !=
+    []
 end
 
 test "variable_refs read each input from an upstream's output, a mock rides along, and a half edge is refused"
