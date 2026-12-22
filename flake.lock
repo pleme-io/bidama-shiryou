@@ -2596,11 +2596,11 @@
     "pangea-operator": {
       "flake": false,
       "locked": {
-        "lastModified": 1797342063,
-        "narHash": "sha256-1ytlryq4xjrCYrTc3Csz/rbsZw6wYKX4Z25NN8UkGyI=",
+        "lastModified": 1797913796,
+        "narHash": "sha256-UlkEa7GQFHGQtXOuSXUJYJgpR5H/jt0bOFfTcL1s1n8=",
         "owner": "pleme-io",
         "repo": "pangea-operator",
-        "rev": "f738bbbce0b71449db6e316f7aae18986e9751e6",
+        "rev": "7d01fd3c15126b2b90d0f23733b7e72e8212f3a7",
         "type": "github"
       },
       "original": {
