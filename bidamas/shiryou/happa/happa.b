@@ -1537,6 +1537,46 @@ def kubernetes_credentials(source)
 end
 
 @doc """
+secret_providers: the providers whose whole credential is one Secret, by option name, with the field the operator reads.
+
+    secret_providers[:cloudflare] #=> :cloudflare
+"""
+def secret_providers()
+  {
+    akeyless: :akeyless,
+    cloudflare: :cloudflare,
+    datadog: :datadog,
+    discord: :discord,
+    github: :github,
+    google: :google,
+    one_password: :onePassword,
+    porkbun: :porkbun,
+    purelymail: :purelymail,
+    tailscale: :tailscale
+  }
+end
+
+@doc """
+secret_credentials: a leaf's credentials for the providers read from one Secret each, by provider; a provider outside `secret_providers`, or a Secret with no name, is refused.
+
+    secret_credentials({cloudflare: {name: "c", namespace: "n"}}) #=> {cloudflare: {secretRef: {name: "c", namespace: "n"}}}
+"""
+def secret_credentials(by_provider)
+  checked(by_provider, keys(secret_providers))
+  reduce(
+    fn(out, provider)
+      held = checked(get(by_provider, provider), %i[name namespace])
+      if (held[:name] or "") == ""
+        raise(:bad_option, "#{provider} credentials need the Secret's name")
+      end
+      assoc(out, get(secret_providers, provider), {secretRef: held})
+    end,
+    {},
+    keys(by_provider)
+  )
+end
+
+@doc """
 variable_edges: a leaf's `variableRefs`: each input variable read from an output another template publishes, keyed by the variable; `mock` gives a plan-time value for an upstream that has published nothing yet.
 
     variable_edges({x: {template: "up", output: "y"}}) #=> {x: {templateRef: {name: "up"}, outputKey: "y"}}
@@ -1653,6 +1693,7 @@ def leaf_options()
     output_publication
     pangea_namespace
     refresh_interval
+    secrets
     skip_leaf
     variable_refs
   ]
@@ -1677,15 +1718,15 @@ def with_field(m, k, v)
 end
 
 def credentials_of(opts)
-  both = with_field(
-    with_field({}, :aws, opts[:aws]),
+  all = with_field(
+    with_field(secret_credentials(opts[:secrets] or {}), :aws, opts[:aws]),
     :kubernetes,
     opts[:kubernetes]
   )
-  if both == {}
+  if all == {}
     nil
   else
-    both
+    all
   end
 end
 
@@ -1754,7 +1795,7 @@ end
 @doc """
 leaf: an InfrastructureTemplate whose Terraform JSON rides inline (`dialect: json`) under the house posture, with no approval gate: magma, auto-approve, default decision autoApply, creates, updates and replaces auto-applied, destroy protection (the operator applies a delete only when the declaration caused it), import on conflict; `disposable: true` lifts the protection for a leaf whose resources come and go.
 
-Every other option is off until set and renders no field while off: `variable_refs` (`variable_edges`), `output_publication` (`publications`), `lifecycle` (`lifecycles`), `output_bindings` (`secret_bindings`), `import_policy` (`import_settings`), `kubernetes` (`kubernetes_credentials`, beside `aws`), `labels`, and `leaf_key` (the leaf-key annotation, beside `skip_leaf`).
+Every other option is off until set and renders no field while off: `variable_refs` (`variable_edges`), `output_publication` (`publications`), `lifecycle` (`lifecycles`), `output_bindings` (`secret_bindings`), `import_policy` (`import_settings`), `kubernetes` (`kubernetes_credentials`, beside `aws`), `secrets` (`secret_credentials`, every provider read from one Secret), `labels`, and `leaf_key` (the leaf-key annotation, beside `skip_leaf`).
 
     leaf("x", body([]), {pangea_namespace: "p"})[:spec][:dialect] #=> "json"
 """
@@ -2074,6 +2115,28 @@ test "kubernetes credentials come from eks or a Secret, never both or neither, a
   )
   assert alone[:spec][:providerCredentials] ==
     {kubernetes: {secretRef: {name: "k"}}}
+end
+
+test "a provider read from one Secret sits beside aws, and an unknown one or a nameless Secret is refused"
+  held = {name: "c", namespace: "n"}
+  l = plain_leaf({secrets: {cloudflare: held, one_password: {name: "o"}}})
+  assert l[:spec][:providerCredentials] ==
+    {cloudflare: {secretRef: held}, onePassword: {secretRef: {name: "o"}}}
+  aws = aws_credentials({region: "r", bootstrap: held})
+  assert get(
+    plain_leaf({aws:, secrets: {cloudflare: held}})[:spec],
+    :providerCredentials
+  ) == {aws:, cloudflare: {secretRef: held}}
+  assert plain_leaf({secrets: {}})[:spec][:providerCredentials].nil?
+  assert raised(() -> plain_leaf({secrets: {aws: held}})) == :bad_option
+  assert raised(() -> plain_leaf({secrets: {cloudflare: {namespace: "n"}}})) ==
+    :bad_option
+  wire = wire_names
+  known = map((f) -> get(wire, f) or to_s(f), keys(unset.provider_credentials))
+  assert filter(
+    (f) -> not member?(to_s(f), known),
+    map((p) -> get(secret_providers, p), keys(secret_providers))
+  ) == []
 end
 
 test "labels and leaf_key stamp the metadata beside skip_leaf, and none renders no field"
