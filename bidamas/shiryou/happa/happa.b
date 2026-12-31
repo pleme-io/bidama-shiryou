@@ -1605,7 +1605,7 @@ def variable_edges(edges)
 end
 
 @doc """
-secret_bindings: a leaf's `outputBindings`: each output copied into one key of a Secret, named by `secret` (name, namespace, key).
+secret_bindings: a leaf's `outputBindings`: each output copied into one key of a Secret, named by `secret` (name, namespace, key). `sensitive: true` in it is what lets a sensitive output reach the Secret.
 
     first(secret_bindings([{output: "t", secret: {name: "s", namespace: "n", key: "k"}}]))[:secretRef][:key] #=> "k"
 """
@@ -1613,7 +1613,7 @@ def secret_bindings(bindings)
   map(
     fn(b)
       checked(b, %i[output secret])
-      s = checked(b[:secret], %i[key name namespace])
+      s = checked(b[:secret], %i[key name namespace sensitive])
       if (b[:output] or "") == "" or
           (s[:name] or "") == "" or
           (s[:namespace] or "") == "" or
@@ -2056,6 +2056,10 @@ test "output_bindings copy an output into one Secret key, and a binding missing 
   s = {name: "target", namespace: "sys", key: "token"}
   l = plain_leaf({output_bindings: [{output: "token", secret: s}]})
   assert l[:spec][:outputBindings] == [{output: "token", secretRef: s}]
+  marked = assoc(s, :sensitive, true)
+  assert plain_leaf(
+    {output_bindings: [{output: "token", secret: marked}]}
+  )[:spec][:outputBindings][0][:secretRef][:sensitive] == true
   assert plain_leaf({output_bindings: []})[:spec][:outputBindings].nil?
   assert raised(
     fn()
