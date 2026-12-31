@@ -2057,9 +2057,8 @@ test "output_bindings copy an output into one Secret key, and a binding missing 
   l = plain_leaf({output_bindings: [{output: "token", secret: s}]})
   assert l[:spec][:outputBindings] == [{output: "token", secretRef: s}]
   marked = assoc(s, :sensitive, true)
-  assert plain_leaf(
-    {output_bindings: [{output: "token", secret: marked}]}
-  )[:spec][:outputBindings][0][:secretRef][:sensitive] == true
+  k = plain_leaf({output_bindings: [{output: "token", secret: marked}]})
+  assert k[:spec][:outputBindings] == [{output: "token", secretRef: marked}]
   assert plain_leaf({output_bindings: []})[:spec][:outputBindings].nil?
   assert raised(
     fn()
