@@ -1,5 +1,8 @@
 use("shiryou/toriyose/kyasshu", [:schema])
 
+@doc """
+sdl: The schema that the keys are drawn from.
+"""
 sdl = read_file(
   path_join(
     getenv("GEN_ROOT", "."),

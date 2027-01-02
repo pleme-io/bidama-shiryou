@@ -12,8 +12,14 @@ use("moji", [:trim])
 use("retsu", %i[flat_map is_empty last reject size])
 use("shisutemu", [:read_or])
 
+@doc """
+CAUGHT: The ledger row that says how many mutants the tests caught.
+"""
 CAUGHT = "heni-caught"
 
+@doc """
+TOTAL: The ledger row that says how many mutants there are.
+"""
 TOTAL = "heni-total"
 
 @doc """
@@ -147,6 +153,9 @@ test "every level holds its recorded caught ratio"
   assert is_empty(bad)
 end
 
+@doc """
+fixture_run: A run's result from pairs of a number and a verdict, for the tests.
+"""
 def fixture_run(verdicts)
   {
     control: 0,
